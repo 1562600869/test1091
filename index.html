@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>拳馆学员管理系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; color: #333; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .header h1 { font-size: 24px; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        .tabs { display: flex; gap: 5px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab { padding: 10px 20px; background: #fff; border: 1px solid #ddd; border-radius: 8px 8px 0 0; cursor: pointer; transition: all 0.2s; }
+        .tab.active { background: #667eea; color: white; border-color: #667eea; }
+        .tab:hover:not(.active) { background: #eef2ff; }
+        .panel { display: none; background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .panel.active { display: block; }
+        .section { margin-bottom: 25px; }
+        .section h2 { font-size: 18px; margin-bottom: 15px; color: #667eea; border-bottom: 2px solid #667eea; padding-bottom: 8px; }
+        .form-row { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+        .form-group { flex: 1; min-width: 150px; }
+        label { display: block; margin-bottom: 5px; font-size: 14px; font-weight: 500; }
+        input, select { width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; transition: border 0.2s; }
+        input:focus, select:focus { outline: none; border-color: #667eea; }
+        button { padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; transition: all 0.2s; }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-primary:hover { background: #5a6fd8; }
+        .btn-success { background: #10b981; color: white; }
+        .btn-success:hover { background: #059669; }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-warning { background: #f59e0b; color: white; }
+        .btn-warning:hover { background: #d97706; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #eee; font-size: 14px; }
+        th { background: #f8f9fa; font-weight: 600; color: #555; }
+        tr:hover { background: #f8f9fa; }
+        .belt-badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; color: white; }
+        .belt-白 { background: #e5e7eb; color: #333; border: 1px solid #9ca3af; }
+        .belt-黄 { background: #fbbf24; }
+        .belt-橙 { background: #f97316; }
+        .belt-绿 { background: #22c55e; }
+        .belt-蓝 { background: #3b82f6; }
+        .belt-红 { background: #ef4444; }
+        .belt-黑 { background: #111827; }
+        .status-badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+        .status-在籍 { background: #d1fae5; color: #065f46; }
+        .status-停训 { background: #fef3c7; color: #92400e; }
+        .status-退出 { background: #fee2e2; color: #991b1b; }
+        .award-badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; color: white; }
+        .award-金 { background: #fbbf24; }
+        .award-银 { background: #9ca3af; }
+        .award-铜 { background: #d97706; }
+        .award-参与 { background: #6b7280; }
+        .top5-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+        .top5-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 10px; text-align: center; }
+        .top5-card .rank { font-size: 32px; font-weight: bold; opacity: 0.8; }
+        .top5-card .name { font-size: 18px; margin: 10px 0; }
+        .top5-card .count { font-size: 24px; font-weight: bold; }
+        .top5-card.gold { background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); }
+        .top5-card.silver { background: linear-gradient(135deg, #9ca3af 0%, #6b7280 100%); }
+        .top5-card.bronze { background: linear-gradient(135deg, #d97706 0%, #b45309 100%); }
+        .message { padding: 12px 16px; border-radius: 6px; margin-bottom: 15px; display: none; }
+        .message.success { background: #d1fae5; color: #065f46; display: block; }
+        .message.error { background: #fee2e2; color: #991b1b; display: block; }
+        .action-buttons { display: flex; gap: 5px; }
+        .action-buttons button { padding: 4px 10px; font-size: 12px; }
+        .price { font-family: monospace; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .stat-card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); text-align: center; }
+        .stat-card .num { font-size: 32px; font-weight: bold; color: #667eea; }
+        .stat-card .label { font-size: 14px; color: #666; margin-top: 5px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🥊 拳馆学员管理系统</h1>
+    </div>
+    <div class="container">
+        <div id="message" class="message"></div>
+
+        <div class="tabs">
+            <div class="tab active" data-tab="dashboard">首页</div>
+            <div class="tab" data-tab="students">学员档案</div>
+            <div class="tab" data-tab="packages">课时套餐</div>
+            <div class="tab" data-tab="checkin">签到</div>
+            <div class="tab" data-tab="promotion">级别晋升</div>
+            <div class="tab" data-tab="competition">比赛记录</div>
+        </div>
+
+        <div class="panel active" id="panel-dashboard">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="num" id="stat-students">0</div>
+                    <div class="label">在籍学员</div>
+                </div>
+                <div class="stat-card">
+                    <div class="num" id="stat-checkins">0</div>
+                    <div class="label">本月签到</div>
+                </div>
+                <div class="stat-card">
+                    <div class="num" id="stat-packages">0</div>
+                    <div class="label">在售套餐</div>
+                </div>
+                <div class="stat-card">
+                    <div class="num" id="stat-competitions">0</div>
+                    <div class="label">比赛记录</div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>🏆 本月签到次数 Top 5</h2>
+                <div class="top5-grid" id="top5-list"></div>
+            </div>
+
+            <div class="section">
+                <h2>📋 最近签到记录</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>学员</th>
+                            <th>签到时间</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recent-checkins"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="panel" id="panel-students">
+            <div class="section">
+                <h2>添加/编辑学员</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>昵称</label>
+                        <input type="text" id="student-nickname" placeholder="输入昵称">
+                    </div>
+                    <div class="form-group">
+                        <label>手机</label>
+                        <input type="text" id="student-phone" placeholder="输入手机号">
+                    </div>
+                    <div class="form-group">
+                        <label>腰带级别</label>
+                        <select id="student-belt">
+                            <option value="白">白</option>
+                            <option value="黄">黄</option>
+                            <option value="橙">橙</option>
+                            <option value="绿">绿</option>
+                            <option value="蓝">蓝</option>
+                            <option value="红">红</option>
+                            <option value="黑">黑</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>状态</label>
+                        <select id="student-status">
+                            <option value="在籍">在籍</option>
+                            <option value="停训">停训</option>
+                            <option value="退出">退出</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <button class="btn-primary" onclick="saveStudent()">保存学员</button>
+                    <button onclick="resetStudentForm()">重置</button>
+                </div>
+                <input type="hidden" id="student-edit-id">
+            </div>
+
+            <div class="section">
+                <h2>学员列表</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>昵称</th>
+                            <th>手机</th>
+                            <th>腰带</th>
+                            <th>状态</th>
+                            <th>剩余课时</th>
+                            <th>注册时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="students-list"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="panel" id="panel-packages">
+            <div class="section">
+                <h2>添加/编辑套餐</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>套餐名</label>
+                        <input type="text" id="package-name" placeholder="例如：月卡">
+                    </div>
+                    <div class="form-group">
+                        <label>课时数量</label>
+                        <input type="number" id="package-hours" placeholder="例如：12">
+                    </div>
+                    <div class="form-group">
+                        <label>价格（分）</label>
+                        <input type="number" id="package-price" placeholder="例如：30000">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <button class="btn-primary" onclick="savePackage()">保存套餐</button>
+                    <button onclick="resetPackageForm()">重置</button>
+                </div>
+                <input type="hidden" id="package-edit-id">
+            </div>
+
+            <div class="section">
+                <h2>套餐列表</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>套餐名</th>
+                            <th>课时</th>
+                            <th>价格（元）</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="packages-list"></tbody>
+                </table>
+            </div>
+
+            <div class="section">
+                <h2>学员购买套餐</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>选择学员</label>
+                        <select id="buy-student-id"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>选择套餐</label>
+                        <select id="buy-package-id"></select>
+                    </div>
+                </div>
+                <button class="btn-success" onclick="buyPackage()">购买</button>
+            </div>
+        </div>
+
+        <div class="panel" id="panel-checkin">
+            <div class="section">
+                <h2>学员签到</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>选择学员</label>
+                        <select id="checkin-student-id"></select>
+                    </div>
+                </div>
+                <button class="btn-success" onclick="checkin()">签到</button>
+            </div>
+
+            <div class="section">
+                <h2>签到记录</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>学员</th>
+                            <th>签到时间</th>
+                        </tr>
+                    </thead>
+                    <tbody id="checkins-list"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="panel" id="panel-promotion">
+            <div class="section">
+                <h2>级别晋升</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>选择学员</label>
+                        <select id="promote-student-id" onchange="updateCurrentBelt()"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>当前级别</label>
+                        <span id="current-belt-display" class="belt-badge">-</span>
+                    </div>
+                    <div class="form-group">
+                        <label>晋升到</label>
+                        <select id="promote-new-belt">
+                            <option value="白">白</option>
+                            <option value="黄">黄</option>
+                            <option value="橙">橙</option>
+                            <option value="绿">绿</option>
+                            <option value="蓝">蓝</option>
+                            <option value="红">红</option>
+                            <option value="黑">黑</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>晋升日期</label>
+                        <input type="date" id="promote-date">
+                    </div>
+                </div>
+                <button class="btn-warning" onclick="promote()">晋升</button>
+            </div>
+
+            <div class="section">
+                <h2>晋升记录</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>学员</th>
+                            <th>原级别</th>
+                            <th>新级别</th>
+                            <th>晋升日期</th>
+                        </tr>
+                    </thead>
+                    <tbody id="promotions-list"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="panel" id="panel-competition">
+            <div class="section">
+                <h2>添加比赛记录</h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>赛事名</label>
+                        <input type="text" id="comp-name" placeholder="例如：2024城市搏击赛">
+                    </div>
+                    <div class="form-group">
+                        <label>比赛日期</label>
+                        <input type="date" id="comp-date">
+                    </div>
+                    <div class="form-group">
+                        <label>学员</label>
+                        <select id="comp-student-id"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>获奖情况</label>
+                        <select id="comp-award">
+                            <option value="金">金</option>
+                            <option value="银">银</option>
+                            <option value="铜">铜</option>
+                            <option value="参与">参与</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn-primary" onclick="saveCompetition()">保存记录</button>
+            </div>
+
+            <div class="section">
+                <h2>比赛记录</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>赛事名</th>
+                            <th>日期</th>
+                            <th>学员</th>
+                            <th>获奖</th>
+                        </tr>
+                    </thead>
+                    <tbody id="competitions-list"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API = 'http://localhost:7182/api';
+        const BELT_SEQUENCE = ['白', '黄', '橙', '绿', '蓝', '红', '黑'];
+        const VALID_STATUSES = ['在籍', '停训', '退出'];
+        const VALID_AWARDS = ['金', '银', '铜', '参与'];
+
+        function showMessage(msg, type = 'success') {
+            const el = document.getElementById('message');
+            el.textContent = msg;
+            el.className = 'message ' + type;
+            setTimeout(() => { el.className = 'message'; }, 3000);
+        }
+
+        async function request(url, method = 'GET', data = null) {
+            const options = { method, headers: { 'Content-Type': 'application/json' } };
+            if (data) options.body = JSON.stringify(data);
+            const res = await fetch(API + url, options);
+            const json = await res.json();
+            if (!res.ok) throw new Error(json.error || '请求失败');
+            return json;
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+            document.getElementById('panel-' + tabName).classList.add('active');
+            if (tabName === 'dashboard') loadDashboard();
+            if (tabName === 'students') loadStudents();
+            if (tabName === 'packages') { loadPackages(); loadStudentSelects(); }
+            if (tabName === 'checkin') { loadCheckins(); loadStudentSelects(); }
+            if (tabName === 'promotion') { loadPromotions(); loadStudentSelects(); }
+            if (tabName === 'competition') { loadCompetitions(); loadStudentSelects(); }
+        }
+
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+        });
+
+        async function loadDashboard() {
+            const [students, top5, checkins, packages, competitions] = await Promise.all([
+                request('/students'),
+                request('/students/top5'),
+                request('/checkins'),
+                request('/packages'),
+                request('/competitions')
+            ]);
+
+            const activeStudents = students.filter(s => s.status === '在籍');
+            document.getElementById('stat-students').textContent = activeStudents.length;
+            document.getElementById('stat-packages').textContent = packages.length;
+            document.getElementById('stat-competitions').textContent = competitions.length;
+
+            const now = new Date();
+            const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+            const monthCheckins = checkins.filter(c => new Date(c.checkin_date) >= monthStart);
+            document.getElementById('stat-checkins').textContent = monthCheckins.length;
+
+            const top5El = document.getElementById('top5-list');
+            if (top5.length === 0) {
+                top5El.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: #999;">本月暂无签到记录</p>';
+            } else {
+                top5El.innerHTML = top5.map((s, i) => {
+                    const cls = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
+                    return `
+                        <div class="top5-card ${cls}">
+                            <div class="rank">#${i + 1}</div>
+                            <div class="name">${escapeHtml(s.nickname)}</div>
+                            <div class="belt-badge belt-${s.belt}">${s.belt}带</div>
+                            <div class="count">${s.checkin_count} 次</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const recentEl = document.getElementById('recent-checkins');
+            const recent = checkins.slice(0, 10);
+            recentEl.innerHTML = recent.length > 0 ? recent.map(c => `
+                <tr>
+                    <td>${escapeHtml(c.nickname)}</td>
+                    <td>${formatDate(c.checkin_date)}</td>
+                </tr>
+            `).join('') : '<tr><td colspan="2" style="text-align: center; color: #999;">暂无签到记录</td></tr>';
+        }
+
+        async function loadStudents() {
+            const students = await request('/students');
+            const el = document.getElementById('students-list');
+            el.innerHTML = students.map(s => `
+                <tr>
+                    <td>${s.id}</td>
+                    <td>${escapeHtml(s.nickname)}</td>
+                    <td>${escapeHtml(s.phone)}</td>
+                    <td><span class="belt-badge belt-${s.belt}">${s.belt}带</span></td>
+                    <td><span class="status-badge status-${s.status}">${s.status}</span></td>
+                    <td>${s.remaining_hours}</td>
+                    <td>${formatDate(s.created_at)}</td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn-primary" onclick="editStudent(${s.id})">编辑</button>
+                            <button class="btn-danger" onclick="deleteStudent(${s.id})">删除</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function resetStudentForm() {
+            document.getElementById('student-nickname').value = '';
+            document.getElementById('student-phone').value = '';
+            document.getElementById('student-belt').value = '白';
+            document.getElementById('student-status').value = '在籍';
+            document.getElementById('student-edit-id').value = '';
+        }
+
+        async function editStudent(id) {
+            const student = await request('/students/' + id);
+            document.getElementById('student-nickname').value = student.nickname;
+            document.getElementById('student-phone').value = student.phone;
+            document.getElementById('student-belt').value = student.belt;
+            document.getElementById('student-status').value = student.status;
+            document.getElementById('student-edit-id').value = student.id;
+            window.scrollTo(0, 0);
+        }
+
+        async function saveStudent() {
+            const id = document.getElementById('student-edit-id').value;
+            const data = {
+                nickname: document.getElementById('student-nickname').value,
+                phone: document.getElementById('student-phone').value,
+                belt: document.getElementById('student-belt').value,
+                status: document.getElementById('student-status').value
+            };
+            if (!BELT_SEQUENCE.includes(data.belt)) {
+                showMessage('无效的腰带级别', 'error');
+                return;
+            }
+            if (!VALID_STATUSES.includes(data.status)) {
+                showMessage('无效的学员状态', 'error');
+                return;
+            }
+            try {
+                if (id) {
+                    await request('/students/' + id, 'PUT', data);
+                    showMessage('学员更新成功');
+                } else {
+                    await request('/students', 'POST', data);
+                    showMessage('学员添加成功');
+                }
+                resetStudentForm();
+                loadStudents();
+                loadStudentSelects();
+            } catch (e) {
+                showMessage(e.message, 'error');
+            }
+        }
+
+        async function deleteStudent(id) {
+            if (!confirm('确定删除该学员吗？相关记录也会被删除。')) return;
+            try {
+                await request('/students/' + id, 'DELETE');
+                showMessage('删除成功');
+                loadStudents();
+                loadStudentSelects();
+            } catch (e) {
+                showMessage(e.message, 'error');
+            }
+        }
+
+        async function loadPackages() {
+            const packages = await request('/packages');
+            const el = document.getElementById('packages-list');
+            el.innerHTML = packages.map(p => `
+                <tr>
+                    <td>${p.id}</td>
+                    <td>${escapeHtml(p.name)}</td>
+                    <td>${p.hours}</td>
+                    <td class="price">¥${(p.price / 100).toFixed(2)}</td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn-primary" onclick="editPackage(${p.id})">编辑</button>
+                            <button class="btn-danger" onclick="deletePackage(${p.id})">删除</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+
+            const selectEl = document.getElementById('buy-package-id');
+            selectEl.innerHTML = packages.map(p => `<option value="${p.id}">${escapeHtml(p.name)} - ${p.hours}课时 - ¥${(p.price / 100).toFixed(2)}</option>`).join('');
+        }
+
+        function resetPackageForm() {
+            document.getElementById('package-name').value = '';
+            document.getElementById('package-hours').value = '';
+            document.getElementById('package-price').value = '';
+            document.getElementById('package-edit-id').value = '';
+        }
+
+        async function editPackage(id) {
+            const packages = await request('/packages');
+            const pkg = packages.find(p => p.id === id);
+            if (!pkg) return;
+            document.getElementById('package-name').value = pkg.name;
+            document.getElementById('package-hours').value = pkg.hours;
+            document.getElementById('package-price').value = pkg.price;
+            document.getElementById('package-edit-id').value = pkg.id;
+            window.scrollTo(0, 0);
+        }
+
+        async function savePackage() {
+            const id = document.getElementById('package-edit-id').value;
+            const data = {
+                name: document.getElementById('package-name').value,
+                hours: parseInt(document.getElementById('package-hours').value),
+                price: parseInt(document.getElementById('package-price').value)
+            };
+            try {
+                if (id) {
+                    await request('/packages/' + id, 'PUT', data);
+                    showMessage('套餐更新成功');
+                } else {
+                    await request('/packages', 'POST', data);
+                    showMessage('套餐添加成功');
+                }
+                resetPackageForm();
+                loadPackages();
+            } catch (e) {
+                showMessage(e.message, 'error');
+            }
+        }
+
+        async function deletePackage(id) {
+            if (!confirm('确定删除该套餐吗？')) return;
+            try {
+                await request('/packages/' + id, 'DELETE');
+                showMessage('删除成功');
+                loadPackages();
+            } catch (e) {
+                showMessage(e.message, 'error');
+            }
+        }
+
+        async function loadStudentSelects() {
+            const students = await request('/students');
+            const options = students.map(s => `<option value="${s.id}">${escapeHtml(s.nickname)} (${escapeHtml(s.phone)})</option>`).join('');
+            ['buy-student-id', 'checkin-student-id', 'promote-student-id', 'comp-student-id'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = options;
+            });
+            updateCurrentBelt();
+        }
+
+        async function buyPackage() {
+            const studentId = document.getElementById('buy-student-id').value;
+            const packageId = document.getElementById('buy-package-id').value;
+            try {
+                await request('/student-packages', 'POST', { student_id: parseInt(studentId), package_id: parseInt(packageId) });
+                showMessage('购买成功，课时已添加');
+                loadStudents();
+            } catch (e) {
+                showMessage(e.message, 'error');
+            }
+        }
+
+        async function loadCheckins() {
+            const checkins = await request('/checkins');
+            const el = document.getElementById('checkins-list');
+            el.innerHTML = checkins.length > 0 ? checkins.map(c => `
+                <tr>
+                    <td>${escapeHtml(c.nickname)}</td>
+                    <td>${formatDate(c.checkin_date)}</td>
+                </tr>
+            `).join('') : '<tr><td colspan="2" style="text-align: center; color: #999;">暂无签到记录</td></tr>';
+        }
+
+        async function checkin() {
+            const studentId = document.getElementById('checkin-student-id').value;
+            try {
+                const result = await request('/checkins', 'POST', { student_id: parseInt(studentId) });
+                showMessage(`${result.message}，剩余课时：${result.student.remaining_hours}`);
+                loadCheckins();
+                loadStudents();
+            } catch (e) {
+                showMessage(e.message, 'error');
+            }
+        }
+
+        function updateCurrentBelt() {
+            const select = document.getElementById('promote-student-id');
+            const display = document.getElementById('current-belt-display');
+            if (!select || select.options.length === 0) {
+                display.textContent = '-';
+                display.className = 'belt-badge';
+                return;
+            }
+            const selectedText = select.options[select.selectedIndex].text;
+            const beltMatch = selectedText.match(/\(([^)]+)\)/);
+            if (beltMatch) {
+                const phone = beltMatch[1];
+                fetch(API + '/students')
+                    .then(r => r.json())
+                    .then(students => {
+                        const s = students.find(st => st.phone === phone);
+                        if (s) {
+                            display.textContent = s.belt + '带';
+                            display.className = 'belt-badge belt-' + s.belt;
+                        }
+                    });
+            }
+        }
+
+        async function loadPromotions() {
+            const promotions = await request('/promotions');
+            const el = document.getElementById('promotions-list');
+            el.innerHTML = promotions.length > 0 ? promotions.map(p => `
+                <tr>
+                    <td>${escapeHtml(p.nickname)}</td>
+                    <td><span class="belt-badge belt-${p.old_belt}">${p.old_belt}带</span></td>
+                    <td><span class="belt-badge belt-${p.new_belt}">${p.new_belt}带</span></td>
+                    <td>${p.promotion_date}</td>
+                </tr>
+            `).join('') : '<tr><td colspan="4" style="text-align: center; color: #999;">暂无晋升记录</td></tr>';
+        }
+
+        async function promote() {
+            const studentId = document.getElementById('promote-student-id').value;
+            const newBelt = document.getElementById('promote-new-belt').value;
+            const date = document.getElementById('promote-date').value;
+            if (!BELT_SEQUENCE.includes(newBelt)) {
+                showMessage('无效的腰带级别', 'error');
+                return;
+            }
+            try {
+                const result = await request('/promotions', 'POST', {
+                    student_id: parseInt(studentId),
+                    new_belt: newBelt,
+                    promotion_date: date || null
+                });
+                showMessage(`${result.message}，新级别：${result.student.belt}带`);
+                loadPromotions();
+                loadStudents();
+                updateCurrentBelt();
+            } catch (e) {
+                showMessage(e.message, 'error');
+            }
+        }
+
+        async function loadCompetitions() {
+            const competitions = await request('/competitions');
+            const el = document.getElementById('competitions-list');
+            el.innerHTML = competitions.length > 0 ? competitions.map(c => `
+                <tr>
+                    <td>${escapeHtml(c.name)}</td>
+                    <td>${c.competition_date}</td>
+                    <td>${escapeHtml(c.nickname)}</td>
+                    <td><span class="award-badge award-${c.award}">${c.award}</span></td>
+                </tr>
+            `).join('') : '<tr><td colspan="4" style="text-align: center; color: #999;">暂无比赛记录</td></tr>';
+        }
+
+        async function saveCompetition() {
+            const data = {
+                name: document.getElementById('comp-name').value,
+                competition_date: document.getElementById('comp-date').value,
+                student_id: parseInt(document.getElementById('comp-student-id').value),
+                award: document.getElementById('comp-award').value
+            };
+            if (!VALID_AWARDS.includes(data.award)) {
+                showMessage('无效的获奖情况', 'error');
+                return;
+            }
+            try {
+                await request('/competitions', 'POST', data);
+                showMessage('比赛记录保存成功');
+                document.getElementById('comp-name').value = '';
+                loadCompetitions();
+            } catch (e) {
+                showMessage(e.message, 'error');
+            }
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function formatDate(dateStr) {
+            const d = new Date(dateStr);
+            return d.toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('promote-date').value = today;
+            document.getElementById('comp-date').value = today;
+            loadDashboard();
+            loadStudentSelects();
+        });
+    </script>
+</body>
+</html>
